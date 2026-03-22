@@ -1,0 +1,559 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>타자연습</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body {
+      background: #0d1117;
+      color: #e6edf3;
+      font-family: 'Segoe UI', 'Apple SD Gothic Neo', sans-serif;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 30px 20px;
+    }
+    h1 {
+      font-size: 28px;
+      margin-bottom: 24px;
+      color: #58a6ff;
+      letter-spacing: 2px;
+    }
+
+    /* Tab bar */
+    .tabs {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 20px;
+      background: #161b22;
+      padding: 6px;
+      border-radius: 12px;
+      border: 1px solid #30363d;
+    }
+    .tab {
+      padding: 8px 20px;
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: 14px;
+      color: #8b949e;
+      transition: all 0.2s;
+      user-select: none;
+    }
+    .tab.active {
+      background: #58a6ff;
+      color: #0d1117;
+      font-weight: bold;
+    }
+
+    /* Language toggle */
+    .lang-toggle {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 24px;
+    }
+    .lang-btn {
+      padding: 6px 16px;
+      border-radius: 20px;
+      border: 1px solid #30363d;
+      background: transparent;
+      color: #8b949e;
+      cursor: pointer;
+      font-size: 13px;
+      transition: all 0.2s;
+    }
+    .lang-btn.active {
+      border-color: #3fb950;
+      color: #3fb950;
+      background: rgba(63,185,80,0.1);
+    }
+
+    /* Main area */
+    .game-area {
+      width: 100%;
+      max-width: 760px;
+      background: #161b22;
+      border: 1px solid #30363d;
+      border-radius: 16px;
+      padding: 32px;
+    }
+
+    /* Stats bar */
+    .stats {
+      display: flex;
+      gap: 24px;
+      margin-bottom: 24px;
+      justify-content: center;
+    }
+    .stat {
+      text-align: center;
+    }
+    .stat-val {
+      font-size: 32px;
+      font-weight: bold;
+      color: #58a6ff;
+      line-height: 1;
+    }
+    .stat-label {
+      font-size: 11px;
+      color: #8b949e;
+      margin-top: 4px;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+    }
+
+    /* Timer bar */
+    #timer-bar-wrap {
+      height: 4px;
+      background: #21262d;
+      border-radius: 2px;
+      margin-bottom: 24px;
+      display: none;
+    }
+    #timer-bar {
+      height: 100%;
+      background: #58a6ff;
+      border-radius: 2px;
+      transition: width 0.1s linear, background 0.3s;
+      width: 100%;
+    }
+
+    /* Text display */
+    #text-display {
+      font-size: 22px;
+      line-height: 1.8;
+      margin-bottom: 24px;
+      min-height: 80px;
+      word-break: break-all;
+      letter-spacing: 1px;
+    }
+    .char { color: #484f58; }
+    .char.correct { color: #3fb950; }
+    .char.wrong { color: #f85149; background: rgba(248,81,73,0.15); border-radius: 2px; }
+    .char.current {
+      color: #e6edf3;
+      border-bottom: 2px solid #58a6ff;
+    }
+
+    /* Input */
+    #typing-input {
+      width: 100%;
+      padding: 14px 18px;
+      font-size: 18px;
+      background: #0d1117;
+      border: 2px solid #30363d;
+      border-radius: 10px;
+      color: #e6edf3;
+      outline: none;
+      transition: border-color 0.2s;
+      font-family: inherit;
+    }
+    #typing-input:focus { border-color: #58a6ff; }
+    #typing-input.error { border-color: #f85149; }
+
+    /* Buttons */
+    .btn-row {
+      display: flex;
+      gap: 10px;
+      margin-top: 20px;
+      justify-content: center;
+    }
+    .btn {
+      padding: 10px 24px;
+      border-radius: 8px;
+      border: none;
+      cursor: pointer;
+      font-size: 14px;
+      font-weight: bold;
+      transition: all 0.2s;
+    }
+    .btn-primary { background: #238636; color: white; }
+    .btn-primary:hover { background: #2ea043; }
+    .btn-secondary { background: #21262d; color: #e6edf3; border: 1px solid #30363d; }
+    .btn-secondary:hover { background: #30363d; }
+
+    /* Result overlay */
+    #result {
+      display: none;
+      text-align: center;
+      padding: 20px;
+    }
+    #result h2 { font-size: 24px; color: #58a6ff; margin-bottom: 16px; }
+    .result-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+      margin-bottom: 20px;
+    }
+    .result-item {
+      background: #0d1117;
+      border-radius: 10px;
+      padding: 16px;
+    }
+    .result-item .val { font-size: 28px; font-weight: bold; color: #3fb950; }
+    .result-item .lbl { font-size: 12px; color: #8b949e; margin-top: 4px; }
+
+    /* Progress (word/sentence mode) */
+    #progress-text {
+      font-size: 12px;
+      color: #8b949e;
+      text-align: right;
+      margin-bottom: 8px;
+    }
+  </style>
+</head>
+<body>
+  <h1>⌨️ 타자연습</h1>
+
+  <div class="tabs">
+    <div class="tab active" onclick="setMode('word')">단어 연습</div>
+    <div class="tab" onclick="setMode('sentence')">문장 연습</div>
+    <div class="tab" onclick="setMode('timed')">시간 제한 (1분)</div>
+  </div>
+
+  <div class="lang-toggle">
+    <button class="lang-btn active" onclick="setLang('ko')">한글</button>
+    <button class="lang-btn" onclick="setLang('en')">English</button>
+  </div>
+
+  <div class="game-area">
+    <div class="stats">
+      <div class="stat">
+        <div class="stat-val" id="wpm">0</div>
+        <div class="stat-label">타수/WPM</div>
+      </div>
+      <div class="stat">
+        <div class="stat-val" id="accuracy">100%</div>
+        <div class="stat-label">정확도</div>
+      </div>
+      <div class="stat" id="timer-stat" style="display:none">
+        <div class="stat-val" id="timer">60</div>
+        <div class="stat-label">남은 시간</div>
+      </div>
+      <div class="stat" id="count-stat">
+        <div class="stat-val" id="count">0</div>
+        <div class="stat-label" id="count-label">완료</div>
+      </div>
+    </div>
+
+    <div id="timer-bar-wrap"><div id="timer-bar"></div></div>
+    <div id="progress-text"></div>
+    <div id="text-display"></div>
+
+    <div id="result">
+      <h2>🎉 결과</h2>
+      <div class="result-grid">
+        <div class="result-item"><div class="val" id="r-wpm">0</div><div class="lbl">최종 타수/WPM</div></div>
+        <div class="result-item"><div class="val" id="r-acc">0%</div><div class="lbl">정확도</div></div>
+        <div class="result-item"><div class="val" id="r-count">0</div><div class="lbl" id="r-count-lbl">완료 단어</div></div>
+        <div class="result-item"><div class="val" id="r-chars">0</div><div class="lbl">입력 글자수</div></div>
+      </div>
+    </div>
+
+    <input type="text" id="typing-input" placeholder="여기에 타이핑하세요..." autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false">
+
+    <div class="btn-row">
+      <button class="btn btn-primary" onclick="startGame()">시작 / 다시시작</button>
+      <button class="btn btn-secondary" onclick="skipCurrent()">건너뛰기</button>
+    </div>
+  </div>
+
+  <script>
+    const DATA = {
+      ko: {
+        words: [
+          '사과','바나나','컴퓨터','키보드','마우스','화면','프로그램','데이터','네트워크','보안',
+          '인공지능','클라우드','서버','데이터베이스','알고리즘','개발자','소프트웨어','하드웨어',
+          '스마트폰','태블릿','노트북','이메일','비밀번호','로그인','회원가입','검색엔진','소셜미디어',
+          '업로드','다운로드','스트리밍','플랫폼','앱스토어','운영체제','프로세서','메모리','저장장치',
+          '가을하늘','파란바다','높은산','넓은들판','따뜻한봄','차가운겨울','아름다운꽃','신선한공기'
+        ],
+        sentences: [
+          '안녕하세요 오늘도 좋은 하루 되세요.',
+          '타자 연습을 열심히 하면 빠르게 칠 수 있어요.',
+          '컴퓨터는 현대 사회의 필수적인 도구입니다.',
+          '인공지능 기술이 빠르게 발전하고 있습니다.',
+          '클라우드 서비스를 이용하면 어디서나 파일에 접근할 수 있습니다.',
+          '보안이 중요한 시대에 강력한 비밀번호를 사용하세요.',
+          '데이터 분석은 현대 비즈니스의 핵심입니다.',
+          '소프트웨어 개발자는 창의적인 문제 해결 능력이 필요합니다.',
+          '네트워크 연결 상태를 항상 확인하는 것이 좋습니다.',
+          '새로운 기술을 배우는 것은 즐거운 일입니다.',
+          '팀워크는 성공적인 프로젝트의 핵심 요소입니다.',
+          '꾸준한 연습만이 실력을 향상시키는 방법입니다.',
+        ]
+      },
+      en: {
+        words: [
+          'apple','banana','computer','keyboard','mouse','screen','program','data','network','security',
+          'artificial','intelligence','cloud','server','database','algorithm','developer','software',
+          'hardware','smartphone','tablet','laptop','email','password','login','search','social','media',
+          'upload','download','streaming','platform','operating','system','processor','memory','storage',
+          'creative','beautiful','wonderful','excellent','amazing','fantastic','brilliant','efficient'
+        ],
+        sentences: [
+          'The quick brown fox jumps over the lazy dog.',
+          'Practice makes perfect when it comes to typing speed.',
+          'Computers have become an essential part of modern life.',
+          'Artificial intelligence is rapidly transforming many industries.',
+          'Cloud services allow you to access your files from anywhere.',
+          'Strong passwords are essential for protecting your accounts.',
+          'Data analysis is at the heart of modern business decisions.',
+          'Software developers need strong problem-solving skills.',
+          'Always check your network connection before starting work.',
+          'Learning new technologies is an exciting and rewarding experience.',
+          'Teamwork is the key to successful project completion.',
+          'Consistent practice is the only way to improve your skills.',
+        ]
+      }
+    };
+
+    let mode = 'word';
+    let lang = 'ko';
+    let currentText = '';
+    let currentIndex = 0;
+    let started = false;
+    let startTime = null;
+    let timerInterval = null;
+    let timerLeft = 60;
+    let totalTyped = 0;
+    let correctTyped = 0;
+    let completedCount = 0;
+    let usedIndices = [];
+
+    const input = document.getElementById('typing-input');
+    const display = document.getElementById('text-display');
+
+    function setMode(m) {
+      mode = m;
+      document.querySelectorAll('.tab').forEach((t, i) => {
+        t.classList.toggle('active', ['word','sentence','timed'][i] === m);
+      });
+      document.getElementById('timer-stat').style.display = m === 'timed' ? '' : 'none';
+      document.getElementById('timer-bar-wrap').style.display = m === 'timed' ? '' : 'none';
+      document.getElementById('count-label').textContent = m === 'sentence' ? '완료 문장' : '완료 단어';
+      startGame();
+    }
+
+    function setLang(l) {
+      lang = l;
+      document.querySelectorAll('.lang-btn').forEach((b, i) => {
+        b.classList.toggle('active', ['ko','en'][i] === l);
+      });
+      startGame();
+    }
+
+    function getRandom(arr, exclude = []) {
+      const pool = arr.map((_, i) => i).filter(i => !exclude.includes(i));
+      if (pool.length === 0) return Math.floor(Math.random() * arr.length);
+      return pool[Math.floor(Math.random() * pool.length)];
+    }
+
+    function loadText() {
+      const pool = mode === 'sentence' ? DATA[lang].sentences : DATA[lang].words;
+      if (usedIndices.length >= pool.length) usedIndices = [];
+      const idx = getRandom(pool, usedIndices);
+      usedIndices.push(idx);
+      currentText = pool[idx];
+      currentIndex = 0;
+      renderDisplay();
+      if (mode !== 'timed') {
+        document.getElementById('progress-text').textContent =
+          `${completedCount + 1} / ${pool.length}`;
+      }
+    }
+
+    function renderDisplay() {
+      display.innerHTML = currentText.split('').map((ch, i) => {
+        let cls = 'char';
+        if (i < currentIndex) cls += ' correct';
+        else if (i === currentIndex) cls += ' current';
+        return `<span class="${cls}">${ch === ' ' ? '&nbsp;' : ch}</span>`;
+      }).join('');
+    }
+
+    function renderWrong(pos) {
+      const spans = display.querySelectorAll('.char');
+      spans[pos].className = 'char wrong';
+    }
+
+    function updateStats() {
+      if (!startTime) return;
+      const elapsed = (Date.now() - startTime) / 1000 / 60;
+      const wpm = elapsed > 0 ? Math.round(correctTyped / (lang === 'ko' ? 2 : 5) / elapsed) : 0;
+      const acc = totalTyped > 0 ? Math.round(correctTyped / totalTyped * 100) : 100;
+      document.getElementById('wpm').textContent = wpm;
+      document.getElementById('accuracy').textContent = acc + '%';
+      document.getElementById('count').textContent = completedCount;
+    }
+
+    function startGame() {
+      clearInterval(timerInterval);
+      started = false;
+      startTime = null;
+      totalTyped = 0;
+      correctTyped = 0;
+      completedCount = 0;
+      usedIndices = [];
+      timerLeft = 60;
+
+      document.getElementById('wpm').textContent = '0';
+      document.getElementById('accuracy').textContent = '100%';
+      document.getElementById('count').textContent = '0';
+      document.getElementById('timer').textContent = '60';
+      document.getElementById('timer-bar').style.width = '100%';
+      document.getElementById('timer-bar').style.background = '#58a6ff';
+      document.getElementById('result').style.display = 'none';
+      display.style.display = '';
+      input.style.display = '';
+      document.querySelector('.btn-row').style.display = '';
+
+      input.value = '';
+      input.className = '';
+      input.disabled = false;
+      input.focus();
+
+      loadText();
+    }
+
+    function skipCurrent() {
+      if (!started) return;
+      completedCount++;
+      loadText();
+      input.value = '';
+    }
+
+    function showResult() {
+      const elapsed = (Date.now() - startTime) / 1000 / 60;
+      const wpm = elapsed > 0 ? Math.round(correctTyped / (lang === 'ko' ? 2 : 5) / elapsed) : 0;
+      const acc = totalTyped > 0 ? Math.round(correctTyped / totalTyped * 100) : 100;
+
+      document.getElementById('r-wpm').textContent = wpm;
+      document.getElementById('r-acc').textContent = acc + '%';
+      document.getElementById('r-count').textContent = completedCount;
+      document.getElementById('r-count-lbl').textContent = mode === 'sentence' ? '완료 문장' : '완료 단어';
+      document.getElementById('r-chars').textContent = correctTyped;
+
+      display.style.display = 'none';
+      document.getElementById('result').style.display = 'block';
+      input.disabled = true;
+    }
+
+    input.addEventListener('input', (e) => {
+      const val = input.value;
+
+      if (!started && val.length > 0) {
+        started = true;
+        startTime = Date.now();
+
+        if (mode === 'timed') {
+          timerInterval = setInterval(() => {
+            timerLeft--;
+            document.getElementById('timer').textContent = timerLeft;
+            const pct = (timerLeft / 60) * 100;
+            document.getElementById('timer-bar').style.width = pct + '%';
+            if (timerLeft <= 10) document.getElementById('timer-bar').style.background = '#f85149';
+            else if (timerLeft <= 30) document.getElementById('timer-bar').style.background = '#e3b341';
+            if (timerLeft <= 0) {
+              clearInterval(timerInterval);
+              showResult();
+            }
+          }, 1000);
+        }
+      }
+
+      totalTyped++;
+
+      if (mode === 'word' || mode === 'timed') {
+        // Word by word input
+        if (val.endsWith(' ') || (mode !== 'timed' && val === currentText)) {
+          const typed = val.trim();
+          if (typed === currentText) {
+            correctTyped += typed.length;
+            completedCount++;
+            if (mode !== 'timed') {
+              loadText();
+            } else {
+              loadText();
+            }
+          } else {
+            // Count correct chars
+            let correct = 0;
+            for (let i = 0; i < Math.min(typed.length, currentText.length); i++) {
+              if (typed[i] === currentText[i]) correct++;
+            }
+            correctTyped += correct;
+            completedCount++;
+            loadText();
+          }
+          input.value = '';
+          input.className = '';
+          updateStats();
+          return;
+        }
+
+        // Live char highlight
+        let allCorrect = true;
+        const typed = val;
+        for (let i = 0; i < currentText.length; i++) {
+          const span = display.querySelectorAll('.char')[i];
+          if (!span) continue;
+          if (i < typed.length) {
+            if (typed[i] === currentText[i]) {
+              span.className = 'char correct';
+            } else {
+              span.className = 'char wrong';
+              allCorrect = false;
+            }
+          } else if (i === typed.length) {
+            span.className = 'char current';
+          } else {
+            span.className = 'char';
+          }
+        }
+        input.className = allCorrect ? '' : 'error';
+
+      } else {
+        // Sentence mode - char by char
+        const lastChar = val[val.length - 1];
+        if (lastChar === currentText[currentIndex]) {
+          correctTyped++;
+          currentIndex++;
+          input.className = '';
+        } else {
+          input.className = 'error';
+        }
+
+        // Re-render
+        currentText.split('').forEach((ch, i) => {
+          const span = display.querySelectorAll('.char')[i];
+          if (!span) return;
+          if (i < currentIndex) span.className = 'char correct';
+          else if (i === currentIndex) span.className = 'char current';
+          else span.className = 'char';
+        });
+
+        if (currentIndex >= currentText.length) {
+          completedCount++;
+          input.value = '';
+          input.className = '';
+          loadText();
+        } else {
+          // Keep only typed ahead portion
+          input.value = val.slice(-currentIndex);
+        }
+
+        updateStats();
+        return;
+      }
+
+      updateStats();
+    });
+
+    // Start on load
+    startGame();
+  </script>
+</body>
+</html>
